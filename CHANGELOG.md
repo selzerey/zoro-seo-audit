@@ -11,6 +11,8 @@ Three false alarms found on a multi-site run (bahis fleet), each with a regressi
   `mailto:`): on a category page every node carries the domain, which read as "0× visible, 17× hidden".
 - `schema-recommended-props` ignores `Comment.author` Person nodes (visitors have no `url`/`sameAs`; one article with
   20 comments produced 20 findings).
+- `title-no-brand` takes the brand from the Organization name, or the first segment of a long WebSite name
+  ("Brand — Guide: …"); "Registration | Brand" is no longer brandless.
 
 ## 1.1.0 — 2026-10-28
 

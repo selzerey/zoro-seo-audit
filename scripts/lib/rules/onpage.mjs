@@ -80,18 +80,26 @@ export function nearDuplicateTitles(pages, { threshold = 0.8, templateShare = 0.
   return out;
 }
 
-/** Brand of the site: WebSite/Organization name in JSON-LD or og:site_name, from the first page that has one. */
+/**
+ * Brand of the site: the Organization name in JSON-LD, else the WebSite name or og:site_name, from the first page
+ * that has one. A WebSite name is often the whole home title ("Brand — Guide: Registration, App & Deposits"), so only
+ * its first segment (before " — ", " | ", " - ", ": ", " · ") counts as the brand.
+ */
 export function siteBrand(pages) {
+  const firstSegment = (s) => String(s).split(/\s+[—–|·-]\s+|:\s+/)[0].trim() || String(s);
   for (const [, p] of pages) {
     const f = p.facts;
     if (!f) continue;
+    let site = null;
     for (const j of f.jsonLd ?? []) {
       if (!j.ok) continue;
       const g = [].concat(j.data?.["@graph"] ?? j.data);
-      const w = g.find((n) => n && /^(WebSite|Organization)$/.test(String(n["@type"])) && n.name);
-      if (w) return String(w.name);
+      const org = g.find((n) => n && /^Organization$/.test(String(n["@type"])) && n.name);
+      if (org) return String(org.name);
+      site ??= g.find((n) => n && /^WebSite$/.test(String(n["@type"])) && n.name)?.name ?? null;
     }
-    if (f.siteName) return f.siteName;
+    if (site) return firstSegment(site);
+    if (f.siteName) return firstSegment(f.siteName);
   }
   return null;
 }

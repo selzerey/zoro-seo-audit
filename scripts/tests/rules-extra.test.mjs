@@ -120,3 +120,14 @@ test("hidden-keyword-repetition: the brand inside JSON-LD URLs (@id, url, mailto
   const stuffed = page(`${O}/bonus2/`, { title: "Betmavo bonus", text: "Bonus şartları burada.", jsonLd: [ld({ "@type": "WebPage", name: Array(16).fill("betmavo").join(" ") })] });
   assert.ok(ids(ctxOf([stuffed]), ["hidden-keyword-repetition"]).has("hidden-keyword-repetition"));
 });
+
+test("title-no-brand: the brand is the Organization name (or the first segment of a long WebSite name), not the whole site title", () => {
+  const site = ld({ "@context": "https://schema.org", "@graph": [{ "@type": "WebSite", name: "Betmavo — Melbet Guide: Registration, App & Deposits" }, { "@type": "Organization", name: "Betmavo" }] });
+  const pages = [page(`${O}/`, { title: "Betmavo — Melbet Guide", jsonLd: [site] }), page(`${O}/category/registration/`, { title: "Registration | Betmavo" }), page(`${O}/contact/`, { title: "Contact" })];
+  const f = ids(ctxOf(pages), ["title-no-brand"]).get("title-no-brand")?.findings.map((x) => x.url) ?? [];
+  assert.deepEqual(f, [`${O}/contact/`]);
+  // Only a long WebSite name: its first segment is the brand.
+  const siteOnly = ld({ "@type": "WebSite", name: "Melbet Canlı — Anlık Bahis ve HD Canlı Casino Yayını" });
+  const p2 = [page(`${O}/`, { title: "Melbet Canlı", jsonLd: [siteOnly] }), page(`${O}/yazar/a/`, { title: "Selin Arslan | Melbet Canlı" })];
+  assert.ok(!ids(ctxOf(p2), ["title-no-brand"]).has("title-no-brand"));
+});
