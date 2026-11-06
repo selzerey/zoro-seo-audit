@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.1 — 2026-11-07
+
+Three false alarms found on a multi-site run (bahis fleet), each with a regression test.
+
+### Rules
+- `title-missing`, `viewport-missing`, `lang-missing` skip `noindex` pages (affiliate `/go/` redirect stubs with an empty
+  `<title>` were an *error* although search never renders them).
+- `hidden-keyword-repetition` no longer counts the brand inside JSON-LD URLs and e-mail addresses (`@id`, `url`,
+  `mailto:`): on a category page every node carries the domain, which read as "0× visible, 17× hidden".
+- `schema-recommended-props` ignores `Comment.author` Person nodes (visitors have no `url`/`sameAs`; one article with
+  20 comments produced 20 findings).
+
 ## 1.1.0 — 2026-10-28
 
 Gaps found by reading what SEOs reported on X in October 2026, each checked against the rules before landing.

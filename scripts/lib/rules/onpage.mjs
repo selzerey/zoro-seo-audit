@@ -1,6 +1,6 @@
 // Title, description, headings, images. Duplicates only count across indexable pages.
 import { fold } from "../lang.mjs";
-import { finding, indexable, pixelWidth } from "./util.mjs";
+import { finding, indexable, noindex, pixelWidth, xRobotsNoindex } from "./util.mjs";
 
 function duplicates(pages, pick) {
   const by = new Map();
@@ -37,7 +37,8 @@ export function hiddenRepetition(facts, { minHidden = 15, ratio = 3 } = {}) {
   if (!title.size) return null;
   const visible = termCounts(facts.text);
   const machine = [
-    ...facts.jsonLd.filter((j) => j.ok).map((j) => JSON.stringify(j.data)),
+    // URLs and e-mail addresses carry the brand/domain in every @id and url: not stuffing.
+    ...facts.jsonLd.filter((j) => j.ok).map((j) => JSON.stringify(j.data).replace(/(?:https?:\/\/|mailto:)[^\s"]+/g, " ")),
     facts.description,
     facts.ogTitle,
     facts.images.map((i) => i.alt).join(" "),
@@ -101,7 +102,7 @@ export default [
     severity: "error",
     tr: "Başlık (title) yok ya da boş",
     en: "Missing or empty title",
-    check: ({ pages }) => facts(pages).filter(([, p]) => !p.facts.title).map(([u]) => finding(u)),
+    check: ({ pages }) => facts(pages).filter(([, p]) => !p.facts.title && !noindex(p.facts) && !xRobotsNoindex(p.fetch.headers)).map(([u]) => finding(u)),
   },
   {
     id: "title-duplicate",

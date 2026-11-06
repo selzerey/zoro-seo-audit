@@ -140,3 +140,10 @@ test("twitter-card-missing only when og:image exists", () => {
   const pages = [page(`${O}/a/`, { ogImage: "/og.png" }), page(`${O}/b/`, { ogImage: "/og.png", twitterCard: "summary_large_image" }), page(`${O}/c/`)];
   assert.deepEqual(run(ctxOf(pages), "twitter-card-missing").map((f) => f.url), [`${O}/a/`]);
 });
+
+test("schema-recommended-props: comment authors need no url/sameAs; the article's own Person author still does", () => {
+  const comments = Array(3).fill(0).map((_, i) => ({ "@type": "Comment", text: "x", author: { "@type": "Person", name: `Ziyaretçi ${i}` } }));
+  const art = { "@type": "BlogPosting", headline: "h", dateModified: "2026-01-01", publisher: { "@type": "Organization", "@id": `${O}/#organization`, name: "S", url: `${O}/`, logo: `${O}/l.png`, sameAs: [`${O}/x`] }, author: { "@type": "Person", name: "Yazar" }, comment: comments };
+  const rec = run(ctxOf([page(`${O}/yazi/`, { jsonLd: [ld(art)] })]), "schema-recommended-props").map((f) => f.detail);
+  assert.deepEqual(rec, ["Person Person: Yazar: url, sameAs"]);
+});

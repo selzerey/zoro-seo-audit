@@ -111,3 +111,12 @@ test("hidden-keyword-repetition: term stuffed into JSON-LD/alt but rare in the t
   // Trap: no title term (title missing) → nothing to compare.
   assert.ok(!ids(ctxOf([page(`${O}/x/`, { title: "", jsonLd: [stuffedLd] })]), ["hidden-keyword-repetition"]).has("hidden-keyword-repetition"));
 });
+
+test("hidden-keyword-repetition: the brand inside JSON-LD URLs (@id, url, mailto) is not counted as stuffing", () => {
+  const node = (i) => ({ "@type": "WebPage", "@id": `https://betmavo.com/p${i}/#webpage`, url: `https://betmavo.com/p${i}/`, email: "mailto:info@betmavo.com" });
+  const urlsOnly = page(`${O}/bonus/`, { title: "Betmavo bonus", text: "Bonus şartları ve çevrim koşulları burada.", jsonLd: [ld({ "@graph": Array(12).fill(0).map((_, i) => node(i)) })] });
+  assert.ok(!ids(ctxOf([urlsOnly]), ["hidden-keyword-repetition"]).has("hidden-keyword-repetition"));
+  // Still caught when the term is stuffed into names/descriptions.
+  const stuffed = page(`${O}/bonus2/`, { title: "Betmavo bonus", text: "Bonus şartları burada.", jsonLd: [ld({ "@type": "WebPage", name: Array(16).fill("betmavo").join(" ") })] });
+  assert.ok(ids(ctxOf([stuffed]), ["hidden-keyword-repetition"]).has("hidden-keyword-repetition"));
+});

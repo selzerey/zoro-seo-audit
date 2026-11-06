@@ -221,7 +221,7 @@ export default [
     check: ({ pages }) =>
       [...pages].flatMap(([u, p]) => {
         const v = p.facts?.viewports;
-        if (!v) return [];
+        if (!v || noindex(p.facts) || xRobotsNoindex(p.fetch.headers)) return []; // noindex pages (redirect stubs) are not rendered by search
         if (!v.length) return [finding(u, "missing")];
         if (v.length > 1) return [finding(u, `${v.length} viewport tags`)];
         return /width\s*=\s*device-width/i.test(v[0]) ? [] : [finding(u, v[0])];
@@ -272,7 +272,7 @@ export default [
     severity: "warn",
     tr: "<html lang> yok",
     en: "<html lang> missing",
-    check: ({ pages }) => [...pages].filter(([, p]) => p.facts && !p.facts.lang).map(([u]) => finding(u)),
+    check: ({ pages }) => [...pages].filter(([, p]) => p.facts && !p.facts.lang && !noindex(p.facts) && !xRobotsNoindex(p.fetch.headers)).map(([u]) => finding(u)),
   },
   {
     id: "mixed-content",

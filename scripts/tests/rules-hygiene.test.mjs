@@ -339,3 +339,12 @@ test("inbound-chrome-only: in the menu of many pages but never linked from conte
   assert.deepEqual(f.map((x) => x.url), [`${O}/arac/`], "/tek/ has one nav link on a partial crawl: no evidence");
   assert.match(f[0].detail, /^20 page/);
 });
+
+test("title/viewport/lang-missing: a noindex redirect stub is skipped; the same stub without noindex is reported", () => {
+  const stub = (robots) => `<!doctype html><html><head><meta charset="utf-8">${robots}<title></title><script>location.replace("https://x.test/")</script></head><body></body></html>`;
+  const ctx = ctxOf([
+    page(`${O}/go/a`, stub('<meta name="robots" content="noindex, nofollow">')),
+    page(`${O}/go/b`, stub("")),
+  ]);
+  for (const id of ["title-missing", "viewport-missing", "lang-missing"]) assert.deepEqual(urls(ctx, id), [`${O}/go/b`], id);
+});

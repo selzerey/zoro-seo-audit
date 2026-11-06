@@ -38,8 +38,12 @@ const lacking = (n, props) => props.filter((k) => !k.split("|").some((x) => fill
  */
 export function missingProps(pages, which) {
   const entityOrder = ["LocalBusiness", ...ENTITY_TYPES.filter((t) => t !== "LocalBusiness")];
+  // Comment authors are visitors, not site entities: no url/sameAs is expected of them.
+  const commentAuthors = new WeakSet();
+  for (const [, n] of all(pages)) if (has(n, "Comment")) for (const a of [].concat(n.author ?? [])) if (a && typeof a === "object") commentAuthors.add(a);
   const ents = new Map();
   for (const [u, n] of all(pages)) {
+    if (commentAuthors.has(n)) continue;
     const t = entityOrder.find((x) => has(n, x));
     if (!t) continue;
     const key = n["@id"] ?? (n.name ? `${t}: ${n.name}` : null);

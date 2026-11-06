@@ -8,7 +8,8 @@ finding, confirm it on the live page. Each item below cost real time once.
   `max-snippet:0`, `noindex`, `none` restrict.
 - Crawler fetched `https://site.com/page` (no slash) and got 301/308 to `/page/`: not a canonical problem if every
   canonical and internal link already uses one form. Check canonicals + internal hrefs, not the crawler's input URL.
-- `noindex` pages (search results, admin, thank-you, print) need no canonical, no description, no H1 work.
+- `noindex` pages (search results, admin, thank-you, print) need no canonical, no description, no H1 work. Since 1.1.1
+  `title-missing`, `viewport-missing` and `lang-missing` are silent on them too (redirect stubs under `/go/`).
 - Bot challenge (Cloudflare/WAF) on a datacenter IP: 403/503 + challenge HTML. Results for those pages are void. Rerun
   from a residential IP or allowlist the audit UA; never "fix" pages because of challenge responses.
 - `search-bot-blocked` on a Cloudflare site: since Oct 2026 the dashboard's "Block" choice for AI training can block
@@ -24,7 +25,7 @@ finding, confirm it on the live page. Each item below cost real time once.
 - Near-duplicate titles on templated pages ("X isminin anlamı nedir") are not cannibalisation; the rule drops words
   shared by >15 % of titles before comparing.
 - `hidden-keyword-repetition` (info) counts a title term in JSON-LD, meta, Open Graph and alt text against the visible
-  text. A product page whose JSON-LD legitimately lists many variants or offers with the product name can trip it;
+  text. URLs and e-mail addresses in the structured data are ignored (the domain is not the keyword). A product page whose JSON-LD legitimately lists many variants or offers with the product name can trip it;
   judge by reading the structured data, and only trim repeats that carry no information.
 
 ## Search Console data
@@ -70,7 +71,8 @@ finding, confirm it on the live page. Each item below cost real time once.
 
 ## AI search / GEO rules
 - `schema-required-props` / `schema-recommended-props`: Organization/Person/WebSite are merged per `@id` over the
-  crawl, so a short reference copy is fine if the full node is on a crawled page (home/about). If the full node lives
+  crawl, so a short reference copy is fine if the full node is on a crawled page (home/about). `Comment.author` Person
+  nodes are not judged (visitors have no profile). If the full node lives
   on an uncrawled page, raise `--max` before believing it. `sameAs` = real, owned profiles only; none → leave it out.
 - The Article suggestion skips tools, terms, listings, datasets, about/contact and FAQ pages (`NOT_ARTICLE_TYPES`).
   A long page with only `WebPage` may still be a hub, not an article: decide by what the page is.
