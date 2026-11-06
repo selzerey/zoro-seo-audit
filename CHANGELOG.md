@@ -13,6 +13,8 @@ Three false alarms found on a multi-site run (bahis fleet), each with a regressi
   20 comments produced 20 findings).
 - `title-no-brand` takes the brand from the Organization name, or the first segment of a long WebSite name
   ("Brand — Guide: …"); "Registration | Brand" is no longer brandless.
+- `schema-required-props` / `schema-recommended-props` skip Organization/Person nodes that are only `about`, `mentions`
+  or `citation` references without an `@id` (a reviewed brand is not the publisher; it needs no url/logo).
 
 ## 1.1.0 — 2026-10-28
 

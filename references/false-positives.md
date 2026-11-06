@@ -72,7 +72,8 @@ finding, confirm it on the live page. Each item below cost real time once.
 ## AI search / GEO rules
 - `schema-required-props` / `schema-recommended-props`: Organization/Person/WebSite are merged per `@id` over the
   crawl, so a short reference copy is fine if the full node is on a crawled page (home/about). `Comment.author` Person
-  nodes are not judged (visitors have no profile). If the full node lives
+  nodes are not judged (visitors have no profile). The same for `about` / `mentions` / `citation` nodes without `@id`
+  (a reviewed brand, a cited source). If the full node lives
   on an uncrawled page, raise `--max` before believing it. `sameAs` = real, owned profiles only; none → leave it out.
 - The Article suggestion skips tools, terms, listings, datasets, about/contact and FAQ pages (`NOT_ARTICLE_TYPES`).
   A long page with only `WebPage` may still be a hub, not an article: decide by what the page is.

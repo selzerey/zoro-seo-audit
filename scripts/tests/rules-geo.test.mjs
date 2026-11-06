@@ -147,3 +147,12 @@ test("schema-recommended-props: comment authors need no url/sameAs; the article'
   const rec = run(ctxOf([page(`${O}/yazi/`, { jsonLd: [ld(art)] })]), "schema-recommended-props").map((f) => f.detail);
   assert.deepEqual(rec, ["Person Person: Yazar: url, sameAs"]);
 });
+
+test("schema-required-props: an Organization the page is about / mentions is a reference, not the publisher", () => {
+  const pub = { "@type": "Organization", "@id": `${O}/#organization`, name: "Site", url: `${O}/`, logo: `${O}/l.png` };
+  const art = { "@type": "Article", headline: "Melbet VIP", publisher: pub, about: { "@type": "Organization", name: "Melbet", sameAs: "https://melbet.com" }, mentions: [{ "@type": "Organization", name: "Curaçao eGaming" }] };
+  assert.deepEqual(run(ctxOf([page(`${O}/vip/`, { jsonLd: [ld(art)] })]), "schema-required-props"), []);
+  // Trap: the publisher itself still needs its props.
+  const bare = { ...art, publisher: { "@type": "Organization", "@id": `${O}/#organization`, name: "Site" } };
+  assert.match(run(ctxOf([page(`${O}/vip2/`, { jsonLd: [ld(bare)] })]), "schema-required-props")[0].detail, /url, logo/);
+});
