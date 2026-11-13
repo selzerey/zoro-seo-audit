@@ -131,3 +131,28 @@ test("title-no-brand: the brand is the Organization name (or the first segment o
   const p2 = [page(`${O}/`, { title: "Melbet Canlı", jsonLd: [siteOnly] }), page(`${O}/yazar/a/`, { title: "Selin Arslan | Melbet Canlı" })];
   assert.ok(!ids(ctxOf(p2), ["title-no-brand"]).has("title-no-brand"));
 });
+
+test("sitemap-empty: a child sitemap with no URL is found; a site whose only sitemap is empty is sitemap-missing's job", async () => {
+  const { readSitemaps } = await import("../lib/crawl.mjs");
+  const files = {
+    [`${O}/sitemap.xml`]: `<sitemapindex><sitemap><loc>${O}/sitemap-a.xml</loc></sitemap><sitemap><loc>${O}/sitemap-b.xml</loc></sitemap></sitemapindex>`,
+    [`${O}/sitemap-a.xml`]: `<urlset><url><loc>${O}/a/</loc></url></urlset>`,
+    [`${O}/sitemap-b.xml`]: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`,
+  };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u) => (files[String(u)] ? new Response(files[String(u)], { status: 200, headers: { "content-type": "application/xml" } }) : new Response("", { status: 404 }));
+  let sm;
+  try {
+    sm = await readSitemaps([`${O}/sitemap.xml`], { ua: "t" });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.deepEqual(sm.empty, [{ sitemap: `${O}/sitemap-b.xml`, parent: `${O}/sitemap.xml` }]);
+  const ctx = { ...ctxOf([page(`${O}/`)]), sitemap: sm };
+  const f = ids(ctx, ["sitemap-empty"]).get("sitemap-empty")?.findings ?? [];
+  assert.deepEqual(f.map((x) => [x.url, x.detail]), [[`${O}/sitemap-b.xml`, `0 URL, listed in ${O}/sitemap.xml`]]);
+  // Trap: no URL anywhere -> sitemap-missing only, not a second finding for the same cause.
+  const none = { ...ctxOf([page(`${O}/`)]), sitemap: { urls: new Map(), sitemaps: [`${O}/sitemap.xml`], problems: [], empty: [{ sitemap: `${O}/sitemap.xml`, parent: null }] } };
+  const r = ids(none, ["sitemap-empty", "sitemap-missing"]);
+  assert.ok(!r.has("sitemap-empty") && r.has("sitemap-missing"));
+});

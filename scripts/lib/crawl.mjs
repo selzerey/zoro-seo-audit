@@ -18,6 +18,9 @@ export async function readSitemaps(starts, { ua, limit = 50000, log = () => {} }
   const seen = new Set();
   const urls = new Map();
   const problems = [];
+  // Files that answered 200 but list nothing (no <url>, no child <sitemap>); `parent` is the index that lists it.
+  const empty = [];
+  const parentOf = new Map();
   const queue = [...starts];
   while (queue.length && seen.size < 200) {
     const sm = queue.shift();
@@ -35,9 +38,11 @@ export async function readSitemaps(starts, { ua, limit = 50000, log = () => {} }
     const p = parseSitemap(r.body);
     log(`sitemap ${sm}: ${p.urls.length} url, ${p.sitemaps.length} child`);
     queue.push(...p.sitemaps);
+    for (const c of p.sitemaps) if (!parentOf.has(c)) parentOf.set(c, sm);
+    if (!p.urls.length && !p.sitemaps.length) empty.push({ sitemap: sm, parent: parentOf.get(sm) ?? null });
     for (const u of p.urls) if (urls.size < limit) urls.set(u.loc, u.lastmod);
   }
-  return { sitemaps: [...seen], urls, problems };
+  return { sitemaps: [...seen], urls, problems, empty };
 }
 
 export const sameSite = (a, b) => new URL(a).host.replace(/^www\./, "") === new URL(b).host.replace(/^www\./, "");

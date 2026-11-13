@@ -181,3 +181,21 @@ test("cwv: CrUX record → p75, rating and distribution; 404 means no data, not 
   assert.equal(r.record, null);
   assert.match(r.note, /no CrUX data/);
 });
+
+test("gsc cliff: a site-wide drop that holds is found; a dip, a slow decline and a young site are not", async () => {
+  const { cliff } = await import("../lib/gsc-analysis.mjs");
+  const series = (imps) => imps.map((impressions, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, clicks: 0, impressions }));
+  // Real shape (a 1300-page site, November 2026): ~2000-3000 a day, then 31, 7, 2, 2 (index 9 = the 10th).
+  const c = cliff(series([2838, 2756, 2864, 2996, 2360, 2205, 1987, 1757, 1070, 31, 7, 2, 2]));
+  assert.equal(c.date, "2026-11-10");
+  assert.equal(c.before, 2205);
+  assert.ok(c.ratio < 0.01);
+  // Trap: one bad day that recovers (outage, holiday).
+  assert.equal(cliff(series([900, 950, 1000, 980, 940, 990, 1010, 40, 960, 970, 1000])), null);
+  // Trap: a steady decline is a ranking / seasonal change, not a cliff.
+  assert.equal(cliff(series([1000, 950, 900, 850, 800, 760, 720, 690, 650, 620, 600, 580])), null);
+  // Trap: a new site with a handful of impressions has nothing to fall from.
+  assert.equal(cliff(series([12, 30, 8, 15, 22, 9, 14, 0, 1, 0, 0])), null);
+  // Trap: only the still-filling last day is low.
+  assert.equal(cliff(series([900, 950, 1000, 980, 940, 990, 1010, 1000, 960, 12])), null);
+});

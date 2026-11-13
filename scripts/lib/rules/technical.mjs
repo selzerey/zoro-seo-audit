@@ -106,6 +106,15 @@ export default [
     check: ({ sitemap, origin }) => (sitemap.urls.size ? [] : [finding(origin, sitemap.problems.map((p) => `${p.sitemap} ${p.status}`).join(", ") || "robots.txt has no Sitemap line")]),
   },
   {
+    id: "sitemap-empty",
+    severity: "warn",
+    tr: "Site haritası dosyası boş (hiç adres yok). Search Console bunu \"Boş site haritası\" hatası olarak gösterir; bölümde adres kalmadıysa dosyayı dizinden (sitemap index) ve robots.txt'ten çıkar",
+    en: "Sitemap file is empty (no URL). Search Console reports it as an \"Empty sitemap\" error; if the section has no URLs left, drop the file from the sitemap index and robots.txt",
+    site: true,
+    // Only when another sitemap does have URLs: a site with no readable URL at all is sitemap-missing's finding.
+    check: ({ sitemap }) => (sitemap.urls.size ? (sitemap.empty ?? []).map((e) => finding(e.sitemap, e.parent ? `0 URL, listed in ${e.parent}` : "0 URL")) : []),
+  },
+  {
     id: "sitemap-lastmod-future",
     severity: "warn",
     tr: "Site haritasında gelecek tarihli lastmod",

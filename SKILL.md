@@ -38,6 +38,9 @@ the scripts use only Node.js built-ins and a bundled HTML parser.
 3. **Fix at the source.** Find the template/component that renders the issue and fix it once for all pages. Re-run
    with `--only <rule-id>` to confirm.
 4. **Search data loop** (needs keys, see Setup) — details in `references/gsc-loop.md`
+   - `node scripts/gsc.mjs trend --site sc-domain:example.com` → daily clicks / impressions up to today. Run it
+     **first**: a site-wide drop (impressions fall to a few percent in one day and stay there) is flagged with the
+     checks to make. `report` prints the same warning on top; totals over 28 days hide such a drop.
    - `node scripts/gsc.mjs report --site sc-domain:example.com --brand brandname --out gsc.md`
      → cannibalisation, striking distance (positions 4-20), low CTR on page 1. Scraper-like queries (huge
      impressions, ~0 clicks, page 1) are listed apart and excluded; `--keep-suspects` keeps them.
@@ -62,7 +65,7 @@ the scripts use only Node.js built-ins and a bundled HTML parser.
 | Category | Rules |
 |---|---|
 | site | site-closed, favicon-missing, favicon-blocked, host-normalisation, robots-missing, robots-unreachable, robots-syntax, robots-blocks-assets, robots-no-sitemap, content-signal-conflict, soft-404, search-bot-blocked, ai-bot-access, bot-wall, llms-txt, https-hsts, feed-missing |
-| technical | status-error, redirect-chain, canonical-missing / -multiple / -relative / -target-bad / -elsewhere, canonical-header-conflict, canonical-outside-head, canonical-noindex-conflict, canonical-chain, head-invalid-element, head-duplicate-meta, charset-missing, viewport-missing, snippet-restricted, robots-directive-conflict, sitemap-not-indexable, sitemap-robots-blocked, sitemap-missing, sitemap-lastmod-future, sitemap-lastmod-uniform, sitemap-query-url, noindex-linked, lang-missing, mixed-content, slow-response, content-extractability |
+| technical | status-error, redirect-chain, canonical-missing / -multiple / -relative / -target-bad / -elsewhere, canonical-header-conflict, canonical-outside-head, canonical-noindex-conflict, canonical-chain, head-invalid-element, head-duplicate-meta, charset-missing, viewport-missing, snippet-restricted, robots-directive-conflict, sitemap-not-indexable, sitemap-robots-blocked, sitemap-missing, sitemap-empty, sitemap-lastmod-future, sitemap-lastmod-uniform, sitemap-query-url, noindex-linked, lang-missing, mixed-content, slow-response, content-extractability |
 | hreflang | hreflang-invalid, hreflang-conflict, hreflang-self-missing, hreflang-no-return, hreflang-target-bad |
 | links | internal-link-broken, internal-link-redirect, internal-nofollow, link-empty-text, link-not-crawlable, link-dev-host, internal-link-tracking-params, inbound-chrome-only, click-depth, sitemap-orphan |
 | onpage | title-missing / -duplicate / -near-duplicate / -no-brand / -long, description-missing / -duplicate / -long, h1-missing / -multiple, img-alt-missing, img-no-dimensions, lcp-image-lazy, og-image-missing, twitter-card-missing, hidden-keyword-repetition |
@@ -91,6 +94,9 @@ Add a rule: one object `{ id, severity, tr, en, check(ctx) → [{ url, detail }]
 - `references/api-setup.md` — Google, Bing and IndexNow keys
 
 ## Guardrails
+- A third-party audit or report is a list of claims, not findings. Check each one on the live site and in Search
+  Console before acting: `site:` counts are not the index size, and a clean crawl says nothing about whether Google
+  still shows the site (`gsc trend`, `gsc inspect`).
 - Ground truth is the site's own Search Console / Bing data. Scraped SERPs can be manipulated; never act on a
   rank-tracker drop alone.
 - Do not invent authors, reviews, ratings or credentials to "improve E-E-A-T".

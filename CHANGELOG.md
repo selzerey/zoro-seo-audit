@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.0 — 2026-11-13
+
+From an audit of a 1,300-page calculator site that came with an outside SEO report. The crawl was clean and the report
+was mostly wrong; the real problem was a site-wide drop in Search Console that no existing command showed.
+
+### Search Console
+- `gsc trend`: daily clicks / impressions up to today (fresh data) with **cliff detection**: impressions under a quarter
+  of the previous week's median from one day on. Prints the checks to make (manual actions, removals, inspection,
+  logs, Bing). A one-day dip, a slow decline, a young site and the still-filling last day are not flagged.
+- `gsc report` runs the same check and prints the warning on top: its 28-day sums looked healthy four days after the
+  site had left the results.
+
+### Rules
+- `sitemap-empty` (warn): a sitemap file that answers 200 with no URL, with the index that lists it. Search Console
+  reports it as "Empty sitemap". Not raised when the site has no sitemap URL at all (`sitemap-missing` covers that).
+
+### Docs
+- `gsc-loop.md`: "Site-wide drop" triage, in order. `false-positives.md`: outside "only N pages indexed" claims, your
+  own crawl tripping the site's rate limiter, an empty child sitemap kept on purpose. SKILL.md: check every claim of a
+  third-party report before acting.
+
 ## 1.1.1 — 2026-11-07
 
 Three false alarms found on a multi-site run (bahis fleet), each with a regression test.

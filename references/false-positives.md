@@ -34,6 +34,14 @@ finding, confirm it on the live page. Each item below cost real time once.
   impressions usually stop abruptly on one day).
 - A flat line at the end of the Performance window is reporting delay (sometimes 2-3 days, occasionally longer),
   not a traffic drop. Compare like-for-like windows that end at least 3 days ago.
+- **"Only N pages are indexed" from a `site:` search or an outside report.** `site:` is a sample, not a count, and a
+  report written from the outside cannot see the index. Count pages with impressions (`gsc report`), inspect a few
+  URLs, and read the Page indexing report. On one audit the outside claim was "1 of 1,310 URLs indexed" while Search
+  Console showed 1,262 pages with impressions in the same month; the same report also listed counts and titles that
+  the live pages did not have. The real problem (a site-wide drop four days earlier) was nowhere in it.
+- **An empty child sitemap kept on purpose.** After a section is set to noindex its sitemap has no URL left. Keep the
+  file answering (it may be submitted on its own) but drop it from the sitemap index; that clears `sitemap-empty`
+  without turning a submitted sitemap into a 404.
 
 ## Dates
 - `Dataset`, `Event`, `Offer` `dateModified`/dates describe the data (e.g. tax rates valid from Jan 1), not the page.
@@ -169,6 +177,12 @@ finding, confirm it on the live page. Each item below cost real time once.
   a failed redirect or as a missing favicon. Re-run with `--concurrency 1 --delay 1000` or allow your IP to judge them.
 - `bot-wall` on your own site usually means the CDN/WAF challenges unknown user agents. Check that Googlebot and
   Bingbot are allowed (verified-bot rules), then allow the audit's IP or user agent (`--ua`).
+
+- **Your own crawl tripped the site's rate limiter.** A crawl at the default speed plus a second script from the same
+  IP can pass an application limit (for example 60 pages in 10 s): later fetches come back as a 200 "verifying your
+  browser" page with noindex, or as 429. Missing JSON-LD, short text or a "noindex" seen only in that window is the
+  challenge page, not the site. Stop the crawl, wait out the penalty, and re-run with `--concurrency 2 --delay 400`;
+  check how the limiter treats search-engine user agents before calling it a bot wall.
 
 ## hreflang
 - A missing return link only counts when both pages were crawled. On a partial crawl (`--max` too low) language

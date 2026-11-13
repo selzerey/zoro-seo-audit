@@ -46,6 +46,33 @@ Ground truth is Search Console / Bing Webmaster data for the site itself. Scrape
   not spam "Request indexing".
 - New or truly changed URLs: IndexNow (Bing/Yandex) via `scripts/indexnow.mjs submit`; Google via sitemap lastmod.
 
+## Site-wide drop (run `gsc trend` before anything else)
+`node scripts/gsc.mjs trend --site sc-domain:example.com` prints the daily series with fresh data and flags a cliff:
+impressions under a quarter of the previous week's median from one day on, for every day after it. `report` runs the
+same check and puts the warning on top, because its lists are sums over 28 days and still look healthy a week after a
+site has left the results.
+
+A cliff is not a ranking change, and no on-page fix answers it. Work through this list, in order:
+1. **Manual actions and Security issues** (Search Console → Security & Manual actions). There is no API for either;
+   ask the owner to open both pages and read the exact wording. A manual action needs the cause fixed and a
+   reconsideration request; nothing else lifts it.
+2. **Removals** (Search Console → Removals): a temporary removal of the whole site or a prefix hides it for ~6 months.
+3. **`gsc inspect`** on the home page, the top pages by clicks and a few pages per template. Read the coverage state
+   and the last crawl date together: "Crawled - currently not indexed" on pages that had clicks last week, or "URL is
+   unknown to Google" for URLs that were in the sitemap for a month, means Google dropped the pages, not that it could
+   not fetch them. "Excluded by noindex", "Blocked by robots.txt" or a foreign Google-chosen canonical point at a
+   deploy instead: find the commit of that day.
+4. **What Googlebot was served** that day: CDN / server logs by user agent and status (a wave of 403 / 429 / 5xx, a
+   challenge page, a maintenance page answering 200).
+5. **Bing for the same days** (`bing.mjs`). Steady Bing traffic rules out an outage and a broken deploy: the cause is
+   on Google's side (manual action, spam systems, a removal).
+6. Only then quality: thin pages published in bulk on a young domain, many near-identical location pages, invented
+   authors, doorway-like sections. See `content-quality.md`; do not guess which one it was, list the candidates and
+   let the owner decide what to cut.
+
+Until the cause is known: do not rewrite titles, prune pages or request indexing from this period's numbers, and say
+in the report that every list below the warning describes traffic the site no longer has.
+
 ## Young site expectations (first 3 months)
 - Brand queries first, then long-tail. Blog/guide content usually earns impressions before tool pages.
 - Don't judge pages before 7-14 days of data. Don't rewrite pages weekly; let changes settle.

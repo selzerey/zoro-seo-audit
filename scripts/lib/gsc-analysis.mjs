@@ -138,3 +138,26 @@ export function unsubmittedChildren(submitted, children) {
   for (const [index, kids] of Object.entries(children)) for (const k of kids) if (!have.has(norm(k))) out.push({ index, child: k });
   return out;
 }
+
+/**
+ * A sudden site-wide drop in a daily series (`rows`: [{ date, clicks, impressions }], oldest first). A "cliff" is the
+ * first day from which impressions stay under `ratio` of the median of the `base` days before it, for every remaining
+ * day (at least `hold` of them, so one bad day or a holiday is not a cliff). Days with little traffic before the drop
+ * (median under `minBase`) are ignored: a new site has nothing to fall from. The last `skipLast` days are left out,
+ * because Search Console data for them is still filling in.
+ * Returns null, or { date, before (median impressions), after (mean impressions since), ratio }.
+ */
+export function cliff(rows, { base = 7, ratio = 0.25, hold = 2, minBase = 100, skipLast = 1 } = {}) {
+  const r = skipLast > 0 ? rows.slice(0, -skipLast) : rows;
+  const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  for (let i = base; i <= r.length - hold; i++) {
+    const before = median(r.slice(i - base, i).map((d) => d.impressions));
+    if (before < minBase) continue;
+    const rest = r.slice(i);
+    if (rest.every((d) => d.impressions < before * ratio)) {
+      const after = rest.reduce((s, d) => s + d.impressions, 0) / rest.length;
+      return { date: r[i].date, before, after: Math.round(after * 10) / 10, ratio: Math.round((after / before) * 1000) / 1000 };
+    }
+  }
+  return null;
+}

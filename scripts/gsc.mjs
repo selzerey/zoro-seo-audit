@@ -4,6 +4,7 @@
 //   node scripts/gsc.mjs report    --site sc-domain:example.com [--days 28] [--brand name1,name2] [--min 50] [--keep-suspects] [--out file.md]
 //   node scripts/gsc.mjs inspect   --site sc-domain:example.com <url> [<url> ...]
 //   node scripts/gsc.mjs sitemaps  --site sc-domain:example.com      (also lists index children not submitted on their own)
+//   node scripts/gsc.mjs trend     --site sc-domain:example.com [--days 28]     (daily series, fresh data; flags a site-wide drop)
 //   node scripts/gsc.mjs zero      --site sc-domain:example.com --sitemap https://example.com/sitemap.xml [--days 90]
 // GSC_SITE in env replaces --site. Data lags ~2-3 days; the window ends 3 days ago.
 import fs from "node:fs";
@@ -13,7 +14,7 @@ import { readSitemaps } from "./lib/crawl.mjs";
 import { fetchChain } from "./lib/fetch.mjs";
 import { loadEnv } from "./lib/env.mjs";
 import { googleClient } from "./lib/google.mjs";
-import { cannibalisation, lowCtr, strikingDistance, subtractQueries, suspectQueries, unsubmittedChildren, urlVariants, withoutQueries, zeroImpression } from "./lib/gsc-analysis.mjs";
+import { cannibalisation, cliff, lowCtr, strikingDistance, subtractQueries, suspectQueries, unsubmittedChildren, urlVariants, withoutQueries, zeroImpression } from "./lib/gsc-analysis.mjs";
 
 const API = "https://www.googleapis.com/webmasters/v3";
 const day = (offset) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10);
@@ -33,6 +34,26 @@ async function query(g, site, days, dimensions, rowLimit = 25000) {
     if (!r?.rows || r.rows.length < rowLimit || rows.length >= 100000) return rows;
   }
 }
+
+/** Daily clicks / impressions up to today (`dataState: "all"` includes the still-filling last days). */
+async function daily(g, site, days) {
+  const r = await g("POST", `${API}/sites/${encodeURIComponent(site)}/searchAnalytics/query`, { startDate: day(days), endDate: day(0), dimensions: ["date"], dataState: "all" });
+  const got = new Map((r?.rows ?? []).map((x) => [x.keys[0], x]));
+  // A day with no row at all is a day with zero impressions, not a missing day (except the last ones, still empty).
+  const out = [];
+  for (let o = days; o >= 0; o--) out.push({ date: day(o), clicks: got.get(day(o))?.clicks ?? 0, impressions: got.get(day(o))?.impressions ?? 0, present: got.has(day(o)) });
+  while (out.length && !out.at(-1).present) out.pop();
+  return out;
+}
+
+const CLIFF_NOTE = (c) =>
+  [
+    `**Site-wide drop on ${c.date}:** impressions fell from a median of ${c.before}/day to ${c.after}/day (${(c.ratio * 100).toFixed(1)}%) and stayed there.`,
+    "A drop of this shape on one day is not a ranking change. Check, in this order: (1) Search Console → Security & Manual actions → Manual actions and Security issues (UI only, no API);",
+    "(2) Removals (a site-wide temporary removal); (3) `gsc inspect` on the home page and the top pages (noindex, robots, canonical, 'URL is unknown to Google');",
+    "(4) server / CDN logs for what Googlebot was served that day; (5) Bing for the same days (`bing.mjs`): if Bing is steady, the cause is on Google's side, not an outage.",
+    "Do not rewrite titles or prune pages from this period's numbers until the cause is known.",
+  ].join("\n");
 
 const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 
@@ -85,6 +106,11 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   const days = Number(a.days ?? (cmd === "zero" ? 90 : 28));
+  if (cmd === "trend") {
+    const rows = await daily(g, site, days);
+    const c = cliff(rows);
+    return out([`# Daily search traffic for ${site} (${days} days, fresh data: the last 1-2 days are still filling in)`, "", c ? CLIFF_NOTE(c) : "No site-wide drop found.", "", table(["date", "clicks", "impressions"], rows.map((r) => [r.date, r.clicks, r.impressions])), ""].join("\n"));
+  }
   if (cmd === "zero") {
     if (!a.sitemap) throw new Error("--sitemap is required");
     const sm = await readSitemaps([a.sitemap], {});
@@ -107,11 +133,15 @@ export async function main(argv = process.argv.slice(2)) {
     const sd = strikingDistance(qp, { minImpressions: min }).slice(0, 40);
     const lc = lowCtr(pg, { minImpressions: min * 2 }).slice(0, 30);
     const uv = urlVariants(pg);
+    // The lists below are sums over the whole window: a site that fell off a cliff last week still looks healthy in
+    // them. The daily series is checked first and the warning goes on top.
+    const drop = cliff(await daily(g, site, Math.max(days, 21)));
     const md = [
       `# Search Console: ${site} (${day(days + 3)} → ${day(3)})`,
       "",
       `${total.c} clicks · ${total.i} impressions · ${pgAll.length} pages with impressions`,
       "",
+      ...(drop ? [CLIFF_NOTE(drop), ""] : []),
       ...(sus.length
         ? [
             `## Suspect queries, excluded below (${sus.length})`,
@@ -144,7 +174,7 @@ export async function main(argv = process.argv.slice(2)) {
     ].join("\n");
     return out(md);
   }
-  throw new Error(`unknown command: ${cmd ?? "(none)"} — use sites | report | inspect | sitemaps | zero`);
+  throw new Error(`unknown command: ${cmd ?? "(none)"} — use sites | report | trend | inspect | sitemaps | zero`);
 }
 
 if (isMain(import.meta.url))
