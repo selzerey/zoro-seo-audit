@@ -39,6 +39,16 @@ finding, confirm it on the live page. Each item below cost real time once.
   URLs, and read the Page indexing report. On one audit the outside claim was "1 of 1,310 URLs indexed" while Search
   Console showed 1,262 pages with impressions in the same month; the same report also listed counts and titles that
   the live pages did not have. The real problem (a site-wide drop four days earlier) was nowhere in it.
+- **"Fix all the 404s in Search Console."** Google's own guidance (Nov 2026) is that 404/410 for removed or never
+  existing URLs is normal and harmless and known 404s do not use crawl budget. Only a page removed by mistake, a
+  moved page without a 301, or an old URL with real visits is worth acting on. Redirecting them all to the home page
+  makes things worse (soft 404).
+- **Unknown Google user agents in the logs.** Google documented (Nov 2026) existing high-volume clients:
+  special-case crawlers `Google-analytics-postbacks`, `Google-Calendar-Importer`, `GoogleDocs`, `Google-Edu`,
+  `pageburst`, `PlayStore-Google`; user-triggered fetchers (ignore robots.txt) `AppEngine-Google`,
+  `Google-Apps-Script`, `Google-Cloud-Tasks`, `GoogleImageProxy`, `Google Web Preview`, `Chrome-Lighthouse` and
+  `APIs-Google` (moved there; its UA string gained a missing `;`). Not new bots and not a crawl-budget problem; verify
+  real Google by reverse DNS / the published IP ranges, not the UA.
 - **An empty child sitemap kept on purpose.** After a section is set to noindex its sitemap has no URL left. Keep the
   file answering (it may be submitted on its own) but drop it from the sitemap index; that clears `sitemap-empty`
   without turning a submitted sitemap into a 404.

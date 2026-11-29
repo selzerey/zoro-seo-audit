@@ -43,7 +43,15 @@ Ground truth is Search Console / Bing Webmaster data for the site itself. Scrape
 - The **Live test** screen in the GSC UI always shows "Google-selected canonical" empty; that is normal. Use the
   "Google index" tab or the API for the real canonical.
 - "Crawled - currently not indexed" on a young site is normal for weeks. Improve uniqueness and internal links; do
-  not spam "Request indexing".
+  not spam "Request indexing". On an established site Google (Mueller, Nov 2026) reads it as a quality signal for
+  those pages or the site, not a crawl problem; "Discovered - currently not indexed" the same.
+- **404s in the Page indexing report** (Search Central, Nov 2026): 404/410 for pages that no longer exist or never
+  existed is normal, causes no manual action and does not hurt indexing or ranking. Unknown URLs (typos, URL-like
+  strings Google extracted) can be left as 404. Known 404 URLs do not drain crawl budget (5xx and 429 do). Act only
+  when a page was removed by mistake, moved (301 to the equivalent page), or an old URL still gets real visits.
+  Remove deleted URLs from sitemaps; never block 404 URLs in robots.txt (Google must see the status to drop them);
+  never redirect removed pages to the home page (soft 404). 410 gets recrawled less often; for indexing 404 = 410.
+- Leaving a URL out of the sitemap does not keep it out of Google if it is linked from elsewhere: use noindex.
 - New or truly changed URLs: IndexNow (Bing/Yandex) via `scripts/indexnow.mjs submit`; Google via sitemap lastmod.
 
 ## Site-wide drop (run `gsc trend` before anything else)
@@ -70,6 +78,13 @@ A cliff is not a ranking change, and no on-page fix answers it. Work through thi
    authors, doorway-like sections. See `content-quality.md`; do not guess which one it was, list the candidates and
    let the owner decide what to cut.
 
+`trend` and `report` also list the Google Search Status Dashboard events in the window (core / spam / Discover
+updates, crawling, indexing and serving incidents; status.search.google.com, public JSON) and mark the one that
+overlaps the drop. A core update rolls out over ~2 weeks and moves rankings gradually; a fall to near zero in one day
+during an update is still checked with the list above first. From the December 2026 core update on, Google
+pre-announces updates on the Search ranking hub (developers.google.com/search/docs/ranking) and takes feedback per
+update with a dedicated hashtag; that feedback is triage, not an appeal for one site.
+
 Until the cause is known: do not rewrite titles, prune pages or request indexing from this period's numbers, and say
 in the report that every list below the warning describes traffic the site no longer has.
 
@@ -82,6 +97,11 @@ in the report that every list below the warning describes traffic the site no lo
   several days (Oct 2026: 60+ hours); a flat line at the end of the window is the delay, not a drop.
 - Search Console performance data is attributed to the **canonical** URL Google chose, so a wrong canonical moves
   a page's clicks to another URL in the report.
+- Counting Google traffic outside Search Console (Search Central, Nov 2026): Google sends the origin only as
+  `Referer` (`https://www.google.com/` or a local Google domain; Android app may send
+  `android-app://com.google.android.googlequicksearchbox/...`), never the query. Images and Discover use the same
+  values. The Referer is often blank (private mode, new tabs, privacy extensions), so logs and analytics count fewer
+  Google visits than GSC clicks; a gap alone is not a tracking bug.
 - The **Generative AI performance** report (AI Overviews + AI Mode impressions, by page, country and device) is in
   the GSC UI only; the API's `searchType` has no value for it and the impressions are already inside `web` totals.
 - Query+page rows hide anonymised queries; totals from the page dimension are higher. Compare like with like.

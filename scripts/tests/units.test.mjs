@@ -199,3 +199,33 @@ test("gsc cliff: a site-wide drop that holds is found; a dip, a slow decline and
   // Trap: only the still-filling last day is low.
   assert.equal(cliff(series([900, 950, 1000, 980, 940, 990, 1010, 1000, 960, 12])), null);
 });
+
+test("gsc statusEvents: updates touching the window, the open (pre-announced) one, and the one overlapping a drop", async () => {
+  const { statusEvents } = await import("../lib/gsc-analysis.mjs");
+  const inc = [
+    { begin: "2026-11-24T15:02:00+00:00", end: null, external_desc: "December 2026 core update", service_name: "Ranking" },
+    { begin: "2026-11-10T18:06:00+00:00", end: "2026-11-24T14:03:00+00:00", external_desc: "November 2026 core update", service_name: "Ranking" },
+    { begin: "2026-09-24T16:15:00+00:00", end: "2026-10-08T08:00:00+00:00", external_desc: "September 2026 spam update", service_name: "Ranking" },
+    { begin: "2026-02-25T03:55:00+00:00", end: "2026-02-25T04:10:00+00:00", external_desc: "Serving was experiencing an issue", service_name: "Serving" },
+    { external_desc: "no begin" },
+  ];
+  const ev = statusEvents(inc, "2026-11-01", "2026-11-29", { drop: "2026-11-12" });
+  assert.deepEqual(ev.map((e) => e.name), ["November 2026 core update", "December 2026 core update"]);
+  assert.equal(ev[0].nearDrop, true);
+  assert.equal(ev[1].open, true);
+  assert.equal(ev[1].nearDrop, false);
+  // Trap: an update that ended 2 days before the window still counts (padding); one long before does not.
+  assert.deepEqual(statusEvents(inc, "2026-10-10", "2026-10-20").map((e) => e.name), ["September 2026 spam update"]);
+  assert.deepEqual(statusEvents(inc, "2026-10-15", "2026-10-20"), []);
+  // Trap: bad input is an empty list, not a throw.
+  assert.deepEqual(statusEvents(null, "2026-01-01", "2026-12-31"), []);
+});
+
+test("ai-bot-access: blocking Google-Extended explains that AI Overviews / AI Mode are a Search Console setting", async () => {
+  const { parseRobots } = await import("../lib/robots.mjs");
+  const { RULES } = await import("../lib/rules/index.mjs");
+  const rule = RULES.find((r) => r.id === "ai-bot-access");
+  const detail = (txt) => rule.check({ robots: parseRobots(txt), start: "https://example.com/" })[0].detail;
+  assert.match(detail("User-agent: Google-Extended\nDisallow: /\n"), /Google-Extended\(ai-training\): BLOCK.*Search Console settings/);
+  assert.doesNotMatch(detail("User-agent: *\nAllow: /\n"), /Search Console settings/);
+});

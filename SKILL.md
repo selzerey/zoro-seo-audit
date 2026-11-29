@@ -40,7 +40,8 @@ the scripts use only Node.js built-ins and a bundled HTML parser.
 4. **Search data loop** (needs keys, see Setup) — details in `references/gsc-loop.md`
    - `node scripts/gsc.mjs trend --site sc-domain:example.com` → daily clicks / impressions up to today. Run it
      **first**: a site-wide drop (impressions fall to a few percent in one day and stay there) is flagged with the
-     checks to make. `report` prints the same warning on top; totals over 28 days hide such a drop.
+     checks to make. `report` prints the same warning on top; totals over 28 days hide such a drop. Both list the
+     Google updates and Search incidents in the window (status dashboard) and mark the one that overlaps a drop.
    - `node scripts/gsc.mjs report --site sc-domain:example.com --brand brandname --out gsc.md`
      → cannibalisation, striking distance (positions 4-20), low CTR on page 1. Scraper-like queries (huge
      impressions, ~0 clicks, page 1) are listed apart and excluded; `--keep-suspects` keeps them.

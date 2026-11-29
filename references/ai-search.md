@@ -4,7 +4,14 @@
 - Allow citation/search bots and user-triggered fetchers: `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`,
   `Claude-User`, `PerplexityBot`, `Bingbot` (feeds ChatGPT search + Copilot), `Googlebot` (AI Overviews/AI Mode use it).
 - Training bots (`GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`) are a business choice;
-  blocking them does not remove you from AI search answers. `Google-Extended` also controls grounding in Gemini apps.
+  blocking them does not remove you from AI search answers.
+- **Google's AI controls (docs updated 24 Nov 2026)**: Google runs no separate Google-Extended crawler; Googlebot
+  records the token and Google applies it later. `Google-Extended` in robots.txt limits (a) training of Gemini
+  foundation models and (b) grounding in non-Search products such as the Gemini app. It does **not** affect AI
+  Overviews, AI Mode or Discover AI features, Search inclusion or ranking. Grounding/display in Search AI features is
+  the **Search generative AI control in Search Console settings**. So "keep me out of AI Overviews" is a Search Console
+  setting, never a robots.txt change (blocking Googlebot would remove the site from Search too).
+  Docs: developers.google.com/search/docs/fundamentals/gen-ai-controls and /crawling/docs/google-extended.
 - **Cloudflare (Oct 2026)**: "Disallow AI Training" writes the no-training preference into robots.txt and keeps
   search access for mixed-use crawlers (Googlebot, Bingbot, Applebot). **"Block" for Training now can block those
   same crawlers completely, including search.** If `search-bot-blocked` fires on a Cloudflare site, check this

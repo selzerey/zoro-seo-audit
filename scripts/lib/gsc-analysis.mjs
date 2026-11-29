@@ -161,3 +161,27 @@ export function cliff(rows, { base = 7, ratio = 0.25, hold = 2, minBase = 100, s
   }
   return null;
 }
+
+/**
+ * Google Search Status Dashboard events (status.search.google.com/incidents.json) that touch a date window: ranking
+ * updates (core, spam, Discover) and crawling / indexing / serving incidents. `pad` days on each side, because an
+ * update's effect shows up in Search Console a day or two after the posted start. An event with no end date is
+ * "open": still rolling out, or pre-announced (Google posts pre-announcements from Dec 2026 on, with the
+ * announcement date as begin). Returns [{ name, service, begin, end, open, nearDrop }] oldest first; `nearDrop` when
+ * the event's span (padded) contains `drop` (a YYYY-MM-DD date).
+ */
+export function statusEvents(incidents, from, to, { pad = 3, drop = null } = {}) {
+  const d = (s) => (s ? String(s).slice(0, 10) : null);
+  const shift = (s, n) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10);
+  const out = [];
+  for (const i of Array.isArray(incidents) ? incidents : []) {
+    const begin = d(i.begin);
+    if (!begin) continue;
+    const end = d(i.end);
+    const lo = shift(begin, -pad);
+    const hi = end ? shift(end, pad) : "9999-12-31";
+    if (hi < from || lo > to) continue;
+    out.push({ name: i.external_desc ?? "(no title)", service: i.service_name ?? "", begin, end, open: !end, nearDrop: Boolean(drop && drop >= lo && drop <= hi) });
+  }
+  return out.sort((a, b) => a.begin.localeCompare(b.begin));
+}

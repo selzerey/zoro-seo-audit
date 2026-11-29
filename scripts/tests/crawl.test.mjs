@@ -59,6 +59,8 @@ test("crawl + rules on a fake site", async () => {
   assert.deepEqual(urls("lcp-image-lazy"), ["/"]);
   assert.ok(urls("org-id-inconsistent").length === 1);
   assert.match(ids.get("ai-bot-access").findings[0].detail, /GPTBot\(ai-training\): BLOCK/);
+  // Google-Extended is allowed here, so no note about AI Overviews being a Search Console setting.
+  assert.doesNotMatch(ids.get("ai-bot-access").findings[0].detail, /Search Console settings/);
 
   assert.deepEqual(urls("bot-wall").sort(), ["/duvar-1/", "/duvar-2/", "/duvar-3/"]);
   assert.ok(!urls("sitemap-not-indexable").some((u) => u.startsWith("/duvar")), "walled pages are not judged");

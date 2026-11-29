@@ -4,7 +4,7 @@
 //   node scripts/gsc.mjs report    --site sc-domain:example.com [--days 28] [--brand name1,name2] [--min 50] [--keep-suspects] [--out file.md]
 //   node scripts/gsc.mjs inspect   --site sc-domain:example.com <url> [<url> ...]
 //   node scripts/gsc.mjs sitemaps  --site sc-domain:example.com      (also lists index children not submitted on their own)
-//   node scripts/gsc.mjs trend     --site sc-domain:example.com [--days 28]     (daily series, fresh data; flags a site-wide drop)
+//   node scripts/gsc.mjs trend     --site sc-domain:example.com [--days 28]     (daily series, fresh data; flags a site-wide drop; lists Google updates in the window)
 //   node scripts/gsc.mjs zero      --site sc-domain:example.com --sitemap https://example.com/sitemap.xml [--days 90]
 // GSC_SITE in env replaces --site. Data lags ~2-3 days; the window ends 3 days ago.
 import fs from "node:fs";
@@ -14,7 +14,7 @@ import { readSitemaps } from "./lib/crawl.mjs";
 import { fetchChain } from "./lib/fetch.mjs";
 import { loadEnv } from "./lib/env.mjs";
 import { googleClient } from "./lib/google.mjs";
-import { cannibalisation, cliff, lowCtr, strikingDistance, subtractQueries, suspectQueries, unsubmittedChildren, urlVariants, withoutQueries, zeroImpression } from "./lib/gsc-analysis.mjs";
+import { cannibalisation, cliff, statusEvents, lowCtr, strikingDistance, subtractQueries, suspectQueries, unsubmittedChildren, urlVariants, withoutQueries, zeroImpression } from "./lib/gsc-analysis.mjs";
 
 const API = "https://www.googleapis.com/webmasters/v3";
 const day = (offset) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10);
@@ -54,6 +54,35 @@ const CLIFF_NOTE = (c) =>
     "(4) server / CDN logs for what Googlebot was served that day; (5) Bing for the same days (`bing.mjs`): if Bing is steady, the cause is on Google's side, not an outage.",
     "Do not rewrite titles or prune pages from this period's numbers until the cause is known.",
   ].join("\n");
+
+// Google Search Status Dashboard: ranking updates and crawl/index/serving incidents. Public JSON, no key. A failed
+// fetch only drops the section (the report must not depend on it).
+const STATUS = "https://status.search.google.com/incidents.json";
+async function googleEvents() {
+  try {
+    const r = await fetch(STATUS, { signal: AbortSignal.timeout(10000) });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+const EVENTS_NOTE = (events, cliffDate) => {
+  if (events === null) return ["_Google Search Status Dashboard could not be read; check status.search.google.com by hand._", ""];
+  if (!events.length) return ["No Google ranking update or Search incident on the status dashboard in this window.", ""];
+  const lines = ["## Google Search updates and incidents in this window (status.search.google.com)", ""];
+  for (const e of events)
+    lines.push(`- ${e.begin} → ${e.open ? "open (rolling out or pre-announced)" : e.end}: **${e.name}** (${e.service})${e.nearDrop ? " ← overlaps the drop" : ""}`);
+  lines.push("");
+  if (cliffDate && events.some((e) => e.nearDrop))
+    lines.push(
+      "An update overlaps the drop, but a core update moves rankings gradually over its ~2-week rollout; an overnight fall to near zero is still more likely technical or manual. Run the checks above before blaming the update.",
+      "",
+    );
+  else if (events.some((e) => e.service === "Ranking"))
+    lines.push("Compare the daily series with these dates before reading any change as your own doing. After a core update, Google's advice is to improve content, not to make quick technical fixes; recovery usually waits for a later update.", "");
+  return lines;
+};
 
 const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 
@@ -109,7 +138,9 @@ export async function main(argv = process.argv.slice(2)) {
   if (cmd === "trend") {
     const rows = await daily(g, site, days);
     const c = cliff(rows);
-    return out([`# Daily search traffic for ${site} (${days} days, fresh data: the last 1-2 days are still filling in)`, "", c ? CLIFF_NOTE(c) : "No site-wide drop found.", "", table(["date", "clicks", "impressions"], rows.map((r) => [r.date, r.clicks, r.impressions])), ""].join("\n"));
+    const inc = await googleEvents();
+    const ev = inc === null ? null : statusEvents(inc, rows[0]?.date ?? day(days), day(0), { drop: c?.date });
+    return out([`# Daily search traffic for ${site} (${days} days, fresh data: the last 1-2 days are still filling in)`, "", c ? CLIFF_NOTE(c) : "No site-wide drop found.", "", ...EVENTS_NOTE(ev, c?.date), table(["date", "clicks", "impressions"], rows.map((r) => [r.date, r.clicks, r.impressions])), ""].join("\n"));
   }
   if (cmd === "zero") {
     if (!a.sitemap) throw new Error("--sitemap is required");
@@ -136,12 +167,15 @@ export async function main(argv = process.argv.slice(2)) {
     // The lists below are sums over the whole window: a site that fell off a cliff last week still looks healthy in
     // them. The daily series is checked first and the warning goes on top.
     const drop = cliff(await daily(g, site, Math.max(days, 21)));
+    const inc = await googleEvents();
+    const ev = inc === null ? null : statusEvents(inc, day(days + 3), day(0), { drop: drop?.date });
     const md = [
       `# Search Console: ${site} (${day(days + 3)} → ${day(3)})`,
       "",
       `${total.c} clicks · ${total.i} impressions · ${pgAll.length} pages with impressions`,
       "",
       ...(drop ? [CLIFF_NOTE(drop), ""] : []),
+      ...EVENTS_NOTE(ev, drop?.date),
       ...(sus.length
         ? [
             `## Suspect queries, excluded below (${sus.length})`,

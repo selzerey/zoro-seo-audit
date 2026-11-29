@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.3.0 — 2026-11-29
+
+From the Google Search news of 10-29 November 2026 (November core update, Search ranking hub, new Search Central
+docs on AI controls, 404s, sitemaps, referrers and crawlers).
+
+### Search Console
+- `gsc trend` and `gsc report` list the **Google Search Status Dashboard** events in the window (core / spam /
+  Discover updates, crawling, indexing and serving incidents; public JSON at status.search.google.com) and mark the
+  one that overlaps a detected drop. Open events (still rolling out, or pre-announced as Google now does from the
+  December 2026 core update) are shown as open. If the dashboard cannot be read, the section says so and the rest of
+  the report is unchanged.
+
+### Rules
+- `ai-bot-access`: when robots.txt blocks `Google-Extended`, the finding says what it does under Google's updated
+  docs: Gemini training and Gemini-app grounding only. AI Overviews / AI Mode are the Search generative AI control in
+  Search Console settings, not robots.txt.
+
+### Docs
+- `ai-search.md`: Google's AI controls (Google-Extended vs. the Search Console setting, training vs. grounding).
+- `gsc-loop.md`: 404s in Search Console (normal, no crawl budget cost, when to act, no robots.txt block, no redirect
+  to home), "crawled / discovered - currently not indexed" as a quality signal, the ranking hub and pre-announced
+  updates, counting Google traffic by `Referer` and why logs show fewer visits than GSC.
+- `false-positives.md`: "fix all the 404s", and Google's newly documented fetchers / special-case crawlers in logs.
+- `.claude-plugin/plugin.json` version was left at 1.1.0 in 1.2.0; now in step.
+
 ## 1.2.0 — 2026-11-13
 
 From an audit of a 1,300-page calculator site that came with an outside SEO report. The crawl was clean and the report

@@ -208,7 +208,10 @@ export default [
     check: ({ robots, start }) => {
       const rows = BOTS.filter((b) => b.kind !== "search").map((b) => `${b.ua}(${b.kind}): ${isAllowed(robots, b.ua, start) ? "allow" : "BLOCK"}`);
       const blockedCitation = BOTS.filter((b) => (b.kind === "ai-search" || b.kind === "ai-user") && !isAllowed(robots, b.ua, start));
-      return [finding(start, (blockedCitation.length ? "CITATION BOTS BLOCKED — " : "") + rows.join("; "))];
+      // Google-Extended (doc of Nov 2026): training + grounding in non-Search products (Gemini app). AI Overviews /
+      // AI Mode grounding is the separate "Search generative AI" setting in Search Console, not robots.txt.
+      const ext = isAllowed(robots, "Google-Extended", start) ? "" : " (Google-Extended limits Gemini training and Gemini-app grounding only; AI Overviews/AI Mode are controlled in Search Console settings, not robots.txt)";
+      return [finding(start, (blockedCitation.length ? "CITATION BOTS BLOCKED — " : "") + rows.join("; ") + ext)];
     },
   },
   {
