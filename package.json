@@ -1,6 +1,6 @@
 {
   "name": "zoro-seo-audit",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Low-noise SEO audit for any website: crawler with ~100 verified rules (indexing, canonical, hreflang, schema, content, AI search), Search Console / Bing reports and IndexNow. CLI and agent skill for Claude Code and Codex.",
   "keywords": [
     "seo",

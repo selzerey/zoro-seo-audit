@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.3.0 — 2026-11-29
+## 1.3.1 — 2026-11-29
+
+- Release fix: the SKILL.md front matter version was still 1.1.0, so the v1.3.0 release check stopped before npm.
+  1.3.1 is the first published build with the changes below.
+
+## 1.3.0 — 2026-11-29 (not published)
 
 From the Google Search news of 10-29 November 2026 (November core update, Search ranking hub, new Search Central
 docs on AI controls, 404s, sitemaps, referrers and crawlers).

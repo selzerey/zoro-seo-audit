@@ -4,7 +4,7 @@ description: Audits a live website for SEO problems with few false alarms - craw
 license: MIT
 compatibility: Requires Node.js 20+ and network access to the audited site. Search Console, Bing and IndexNow features need the user's own API keys.
 metadata:
-  version: "1.1.0"
+  version: "1.3.1"
   author: selzerey
   homepage: https://github.com/selzerey/zoro-seo-audit
 ---
