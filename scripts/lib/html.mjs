@@ -201,7 +201,7 @@ export function extract(html, url) {
     const raw = a.getAttribute("href") ?? "";
     const rel = (a.getAttribute("rel") ?? "").toLowerCase();
     const label = text(a) || a.getAttribute("aria-label") || a.getAttribute("title") || a.querySelector("img")?.getAttribute("alt") || "";
-    return { raw, href: absolute(raw, base), nofollow: rel.includes("nofollow"), label: label.trim(), inChrome: !!a.closest("nav,header,footer,aside") };
+    return { raw, href: absolute(raw, base), nofollow: rel.includes("nofollow"), rel, label: label.trim(), inChrome: !!a.closest("nav,header,footer,aside") };
   });
 
   // Navigation Google cannot follow: <a> without a real href but with an onclick, javascript: hrefs that navigate,
@@ -286,6 +286,12 @@ export function extract(html, url) {
     inlineIcons,
     canonicals,
     hreflang,
+    // Other addresses the page declares as its own versions (AMP, mobile, language or feed alternates).
+    alternates: root
+      .querySelectorAll("link[href]")
+      .filter((l) => rel(l, /(^|\s)(amphtml|alternate)(\s|$)/i))
+      .map((l) => absolute(l.getAttribute("href") ?? "", base))
+      .filter(Boolean),
     h1: root.querySelectorAll("h1").map(text),
     headings: root.querySelectorAll("h2,h3").map(text),
     links,

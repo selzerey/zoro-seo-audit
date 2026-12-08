@@ -51,6 +51,21 @@ Ground truth is Search Console / Bing Webmaster data for the site itself. Scrape
   when a page was removed by mistake, moved (301 to the equivalent page), or an old URL still gets real visits.
   Remove deleted URLs from sitemaps; never block 404 URLs in robots.txt (Google must see the status to drop them);
   never redirect removed pages to the home page (soft 404). 410 gets recrawled less often; for indexing 404 = 410.
+- **Inspect a URL under its own property.** URL Inspection answers only for URLs inside the property it is asked
+  under (exact scheme + host for a URL-prefix property). A sitemap fetched from an AMP, mobile or old host usually
+  redirects to the main host; inspecting those URLs under the alternate host's property returns an error, and
+  automation that records an error as "not indexed" then resubmits healthy pages forever. `gsc inspect` refuses
+  such a pair ("outside property"). In your own jobs keep only sitemap URLs that start with the property URL.
+- **Read the crawl date of every part of an inspection.** The AMP part (`ampResult`) keeps its own
+  `lastCrawlTime` and `ampUrl`: a "404" there can be months old and name an AMP host the page no longer links.
+  The same holds for a stored "Server error (5xx)" or "Excluded by noindex": compare the crawl date with the day the
+  page was fixed before treating it as a live problem. A page that got 5xx during an outage keeps that state until
+  the next crawl; request indexing by hand for the few that matter (home pages).
+- **Submitting does not get a page indexed.** Google (Search Central Live, Dec 2026) repeated that it cannot index
+  every URL and prioritises by quality and unique value; "start small and do it well". Thousands of pages that stay
+  "URL is unknown to Google" or "Discovered - currently not indexed" are not an Indexing API or sitemap problem.
+  Fewer, better pages (noindex the rest and take them out of the sitemap) is the fix; a daily submission quota spent
+  on them is wasted.
 - Leaving a URL out of the sitemap does not keep it out of Google if it is linked from elsewhere: use noindex.
 - New or truly changed URLs: IndexNow (Bing/Yandex) via `scripts/indexnow.mjs submit`; Google via sitemap lastmod.
 
@@ -87,6 +102,23 @@ update with a dedicated hashtag; that feedback is triage, not an appeal for one 
 
 Until the cause is known: do not rewrite titles, prune pages or request indexing from this period's numbers, and say
 in the report that every list below the warning describes traffic the site no longer has.
+
+## Manual actions and Security issues: look even when nothing dropped
+Neither report has an API, and neither sends a second reminder. A "Deceptive pages" (social engineering) or malware
+flag can sit unread for months, and it travels with the domain: a site moved to a new CMS or a bought domain keeps
+it until a review is requested. Open both pages for every property once a month and after every migration, read the
+message date, and check the same host in Google's Safe Browsing site status. Request a review only after the cause
+is found and removed; a review sent without a fix is declined and the next one waits longer.
+
+## During a spam or core update rollout
+`gsc trend` and `gsc report` list the open update. While one is rolling out (a spam update takes about a week, a
+core update two to three):
+- Do the cheap risk fixes now: followed keyword links that repeat on every page (`sitewide-external-anchor`),
+  paid or exchanged links without `rel="sponsored"` / `nofollow`, content hosted for someone else.
+- Hold the structural work (mass noindex, merges, 301s) until the rollout ends, or the before / after numbers
+  cannot be read. Write down the date of every change you do make.
+- Spam updates target scaled pages without first-hand value and manipulative links (Dec 2026 was the fifth of the
+  year). Recovery from a core update usually shows at the next core update or the one after, not within days.
 
 ## Young site expectations (first 3 months)
 - Brand queries first, then long-tail. Blog/guide content usually earns impressions before tool pages.

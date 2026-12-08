@@ -229,3 +229,16 @@ test("ai-bot-access: blocking Google-Extended explains that AI Overviews / AI Mo
   assert.match(detail("User-agent: Google-Extended\nDisallow: /\n"), /Google-Extended\(ai-training\): BLOCK.*Search Console settings/);
   assert.doesNotMatch(detail("User-agent: *\nAllow: /\n"), /Search Console settings/);
 });
+
+test("gsc inProperty: URL-prefix and domain properties; another host, scheme or path prefix is outside", async () => {
+  const { inProperty } = await import("../lib/gsc-analysis.mjs");
+  assert.equal(inProperty("https://example.com/a/", "https://example.com/"), true);
+  assert.equal(inProperty("https://example.com/blog/x", "https://example.com/blog/"), true);
+  assert.equal(inProperty("https://example.com/shop/x", "https://example.com/blog/"), false);
+  assert.equal(inProperty("https://example.com/a/", "https://amp-example.test/"), false, "the AMP host's property does not cover the main host");
+  assert.equal(inProperty("http://example.com/a/", "https://example.com/"), false);
+  assert.equal(inProperty("https://example.com.evil.test/", "https://example.com"), false);
+  assert.equal(inProperty("https://m.example.com/a/", "sc-domain:example.com"), true);
+  assert.equal(inProperty("https://notexample.com/", "sc-domain:example.com"), false);
+  assert.equal(inProperty("not a url", "https://example.com/"), false);
+});

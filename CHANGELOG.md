@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.4.0 — 2026-12-08
+
+From an audit of a multi-site network on the day the December 2026 spam update started, and the Search news of
+4-8 December 2026 (spam update, Search Central Live notes on indexing).
+
+### Rules
+- New `sitewide-external-anchor` (links, warn): a followed link to another site that repeats with the same keyword
+  anchor on nearly every crawled page (footer / template link), the pattern Google's link spam policy names. Skips
+  nofollow / sponsored / ugc, the site's own hosts (AMP, mobile, hreflang, subdomains), profile and store platforms
+  and credits whose anchor names the destination. Notes `rel="dofollow"`, which is not a rel value.
+- Page facts: links carry their full `rel`; `alternates` lists the page's AMP / alternate addresses.
+
+### Search Console
+- `gsc inspect` no longer asks about a URL outside the property (AMP or mobile host, http variant, sibling
+  domain): it prints "outside property" instead of an API error that reads like "not indexed". `inProperty()` is
+  exported for jobs that walk sitemaps.
+
+### Docs
+- `gsc-loop.md`: inspect under the URL's own property; read the crawl date of the AMP part and of stored 5xx /
+  noindex states; submitting does not get low-value pages indexed (Search Central Live, Dec 2026); manual actions
+  and security issues checked monthly and after migrations (an old flag travels with the domain); what to do and
+  what to hold during a spam or core update rollout.
+- `false-positives.md`: stale AMP 404 in an inspection, "not indexed" from a failed inspection, a drop on the day
+  of an outage, limits of `sitewide-external-anchor`.
+
 ## 1.3.1 — 2026-11-29
 
 - Release fix: the SKILL.md front matter version was still 1.1.0, so the v1.3.0 release check stopped before npm.

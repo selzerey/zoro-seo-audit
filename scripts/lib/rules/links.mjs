@@ -70,6 +70,59 @@ export function devHostReason(ref, start, devHosts = []) {
   return null;
 }
 
+// Profile, store and reference hosts that sites link from every page by design.
+const PLATFORM_HOST =
+  /(^|\.)(facebook|instagram|twitter|x|youtube|youtu|linkedin|tiktok|pinterest|telegram|t|whatsapp|wa|threads|github|gitlab|medium|reddit|discord|twitch|snapchat|vk|apple|google|play\.google|microsoft|wikipedia|trustpilot|g)\.(com|me|be|org|net|gg|co|tv)$/i;
+const squash = (s) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/ı/g, "i")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * Followed links to another site that repeat with the same anchor text on (nearly) every crawled page and whose
+ * anchor is a phrase, not the destination's name. Own hosts (AMP, mobile, language versions, subdomains), profile and
+ * store platforms, nofollow / sponsored / ugc links and credits that name the linked site are left out.
+ */
+export function sitewideExternalAnchors({ pages, origin }, { minPages = 10, share = 0.8 } = {}) {
+  const html = [...pages].filter(([, p]) => p.facts && p.fetch.status === 200);
+  if (html.length < minPages) return [];
+  const site = new URL(origin).hostname.replace(/^www\./, "");
+  const own = new Set([site]);
+  for (const [, p] of html)
+    for (const u of [...(p.facts.alternates ?? []), ...(p.facts.hreflang ?? []).map((h) => h.href), ...(p.facts.canonicals ?? [])]) {
+      try {
+        own.add(new URL(u, p.facts.url).hostname.replace(/^www\./, ""));
+      } catch {
+        // not a URL: nothing to learn
+      }
+    }
+  const seen = new Map();
+  for (const [u, p] of html) {
+    const onPage = new Set();
+    for (const l of p.facts.links ?? []) {
+      if (!l.href || !/^https?:/i.test(l.href) || /(^|\s)(nofollow|sponsored|ugc)(\s|$)/.test(l.rel ?? (l.nofollow ? "nofollow" : ""))) continue;
+      const t = new URL(l.href);
+      const host = t.hostname.replace(/^www\./, "");
+      if (own.has(host) || host.endsWith(`.${site}`) || site.endsWith(`.${host}`) || PLATFORM_HOST.test(host)) continue;
+      const anchor = l.label.replace(/\s+/g, " ").trim();
+      const a = squash(anchor);
+      const name = squash(host.split(".").slice(0, -1).join(""));
+      // An anchor that names the destination ("Acme", "acme.com", "Design: Acme") is a credit, not a keyword link.
+      if (a.length < 3 || /^https?:/i.test(anchor) || a.includes(name) || name.includes(a)) continue;
+      const key = `${t.origin}${t.pathname} ${a}`;
+      if (onPage.has(key)) continue;
+      onPage.add(key);
+      const e = seen.get(key) ?? { href: `${t.origin}${t.pathname}`, anchor, pages: 0, dofollow: false };
+      e.pages++;
+      if (/(^|\s)dofollow(\s|$)/.test(l.rel ?? "")) e.dofollow = true;
+      seen.set(key, e);
+    }
+  }
+  return [...seen.values()].filter((e) => e.pages >= html.length * share).map((e) => ({ ...e, total: html.length }));
+}
+
 function linkTargets({ pages, origin }, pred) {
   const out = new Map();
   for (const [u, p] of pages)
@@ -191,6 +244,14 @@ export default [
         const hits = [...new Set((p.facts?.links ?? []).filter((l) => internal(l, ctx.origin) && TRACKING.test(new URL(l.href).search + new URL(l.href).pathname)).map((l) => l.href))];
         return hits.length ? [finding(u, `${hits.length}: ${hits.slice(0, 2).join(", ")}`)] : [];
       }),
+  },
+  {
+    id: "sitewide-external-anchor",
+    severity: "warn",
+    tr: "Başka bir siteye, aynı anahtar kelime metniyle, taranan sayfaların neredeyse hepsinden takip edilen bağlantı (alt bilgi / şablon bağlantısı). Google'ın bağlantı spam'i politikası bu kalıbı adıyla sayar: ücretli, takas ya da kendi ağınızdan ise kaldırın veya rel=\"nofollow\" / \"sponsored\" ekleyin; gerçek bir kaynak ise ilgili sayfanın metninde bir kez verin",
+    en: "Followed link to another site with the same keyword anchor on nearly every crawled page (footer / template link). Google's link spam policy names this pattern: if it is paid, exchanged or your own network, remove it or add rel=\"nofollow\" / \"sponsored\"; if it is a real reference, link it once from the page it belongs to",
+    check: (ctx) =>
+      sitewideExternalAnchors(ctx).map((e) => finding(e.href, `"${e.anchor}" on ${e.pages} of ${e.total} pages${e.dofollow ? '; rel="dofollow" is not a rel value (links are followed by default)' : ""}`)),
   },
   {
     id: "sitemap-orphan",

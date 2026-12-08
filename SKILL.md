@@ -4,7 +4,7 @@ description: Audits a live website for SEO problems with few false alarms - craw
 license: MIT
 compatibility: Requires Node.js 20+ and network access to the audited site. Search Console, Bing and IndexNow features need the user's own API keys.
 metadata:
-  version: "1.3.1"
+  version: "1.4.0"
   author: selzerey
   homepage: https://github.com/selzerey/zoro-seo-audit
 ---
@@ -68,7 +68,7 @@ the scripts use only Node.js built-ins and a bundled HTML parser.
 | site | site-closed, favicon-missing, favicon-blocked, host-normalisation, robots-missing, robots-unreachable, robots-syntax, robots-blocks-assets, robots-no-sitemap, content-signal-conflict, soft-404, search-bot-blocked, ai-bot-access, bot-wall, llms-txt, https-hsts, feed-missing |
 | technical | status-error, redirect-chain, canonical-missing / -multiple / -relative / -target-bad / -elsewhere, canonical-header-conflict, canonical-outside-head, canonical-noindex-conflict, canonical-chain, head-invalid-element, head-duplicate-meta, charset-missing, viewport-missing, snippet-restricted, robots-directive-conflict, sitemap-not-indexable, sitemap-robots-blocked, sitemap-missing, sitemap-empty, sitemap-lastmod-future, sitemap-lastmod-uniform, sitemap-query-url, noindex-linked, lang-missing, mixed-content, slow-response, content-extractability |
 | hreflang | hreflang-invalid, hreflang-conflict, hreflang-self-missing, hreflang-no-return, hreflang-target-bad |
-| links | internal-link-broken, internal-link-redirect, internal-nofollow, link-empty-text, link-not-crawlable, link-dev-host, internal-link-tracking-params, inbound-chrome-only, click-depth, sitemap-orphan |
+| links | internal-link-broken, internal-link-redirect, internal-nofollow, link-empty-text, link-not-crawlable, link-dev-host, internal-link-tracking-params, inbound-chrome-only, click-depth, sitewide-external-anchor, sitemap-orphan |
 | onpage | title-missing / -duplicate / -near-duplicate / -no-brand / -long, description-missing / -duplicate / -long, h1-missing / -multiple, img-alt-missing, img-no-dimensions, lcp-image-lazy, og-image-missing, twitter-card-missing, hidden-keyword-repetition |
 | schema | jsonld-invalid, article-fields, author-fake-risk, date-future, date-order, sitemap-lastmod-drift, datemodified-uniform, org-id-inconsistent, breadcrumb-positions, page-entity-missing, schema-dangling-id, faq-howto-note, schema-required-props, schema-recommended-props |
 | content | placeholder-leak, markdown-leak, mojibake, stale-fact (needs a list), thin-content, near-duplicate, ai-cliches, freshness-missing, citability |

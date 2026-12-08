@@ -49,6 +49,14 @@ finding, confirm it on the live page. Each item below cost real time once.
   `Google-Apps-Script`, `Google-Cloud-Tasks`, `GoogleImageProxy`, `Google Web Preview`, `Chrome-Lighthouse` and
   `APIs-Google` (moved there; its UA string gained a missing `;`). Not new bots and not a crawl-budget problem; verify
   real Google by reverse DNS / the published IP ranges, not the UA.
+- **"AMP page not found (404)" in a URL inspection.** Look at `ampResult.lastCrawlTime` and `ampUrl` first: the AMP
+  part is crawled on its own schedule and can show a months-old fetch of an AMP address the page stopped linking.
+  If the page's current `rel="amphtml"` target answers 200 with a canonical back, there is nothing to fix.
+- **"Not indexed" from a failed inspection.** An inspection asked under the wrong property (AMP / mobile host, http
+  variant) fails; that is an API error, not a coverage state. Inspect under the URL's own property.
+- **A traffic drop on the day of an outage.** If the origin answered 5xx / 504 for hours, check the stored
+  inspections for "Server error (5xx)" with a crawl time inside the outage before blaming an update; the status
+  dashboard (listed by `gsc trend`) shows whether any update started that day.
 - **An empty child sitemap kept on purpose.** After a section is set to noindex its sitemap has no URL left. Keep the
   file answering (it may be submitted on its own) but drop it from the sitemap index; that clears `sitemap-empty`
   without turning a submitted sitemap into a 404.
@@ -175,6 +183,13 @@ finding, confirm it on the live page. Each item below cost real time once.
   (gclid, fbclid, msclkid…) and session ids count.
 - `click-depth` is reported only for depths the crawl saw completely (every link target of the shallower layers was
   crawled). With `--max` far below the site size it stays silent; raise `--max` to measure depth.
+- `sitewide-external-anchor` needs ≥ 10 crawled pages and the same followed link + anchor on ≥ 80 % of them. It
+  skips nofollow / sponsored / ugc links, the site's own hosts (subdomains, AMP, mobile, hreflang and alternate
+  targets), profile and store platforms, and anchors that name the destination ("Acme", "acme.com", "Design: Acme"),
+  so a credit or a parent-company link is not reported; a keyword anchor that happens to contain the target's name
+  is missed for the same reason. Still legitimate when reported: a registry or trust-badge link with descriptive
+  text ("registered with …"). Adding `rel="nofollow"` there costs nothing; do not remove a legally required link.
+  `rel="dofollow"` is noted because it is not a rel value: links are followed by default.
 - `inbound-chrome-only` counts nav, header, footer and aside as chrome. On a partial crawl a page needs nav links from
   ≥ 3 crawled pages to be reported (one prev/next link says nothing); on a full crawl (≥ 90 % of the sitemap) every
   page counts. Legal/contact/help paths and hubs (≥ 30 contextual links out, CollectionPage) are skipped.

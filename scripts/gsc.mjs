@@ -14,7 +14,7 @@ import { readSitemaps } from "./lib/crawl.mjs";
 import { fetchChain } from "./lib/fetch.mjs";
 import { loadEnv } from "./lib/env.mjs";
 import { googleClient } from "./lib/google.mjs";
-import { cannibalisation, cliff, statusEvents, lowCtr, strikingDistance, subtractQueries, suspectQueries, unsubmittedChildren, urlVariants, withoutQueries, zeroImpression } from "./lib/gsc-analysis.mjs";
+import { cannibalisation, cliff, inProperty, statusEvents, lowCtr, strikingDistance, subtractQueries, suspectQueries, unsubmittedChildren, urlVariants, withoutQueries, zeroImpression } from "./lib/gsc-analysis.mjs";
 
 const API = "https://www.googleapis.com/webmasters/v3";
 const day = (offset) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10);
@@ -127,6 +127,11 @@ export async function main(argv = process.argv.slice(2)) {
   if (cmd === "inspect") {
     const res = [];
     for (const url of rest) {
+      // Inspection only answers inside the property; under another one the API errors, which is not an index verdict.
+      if (!inProperty(url, site)) {
+        res.push([url, "not asked", `outside property ${site}: inspect it under its own property`, "-", "-"]);
+        continue;
+      }
       const r = await g("POST", "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", { inspectionUrl: url, siteUrl: site });
       const i = r.inspectionResult?.indexStatusResult ?? {};
       res.push([url, i.verdict, i.coverageState, i.googleCanonical ?? "-", i.lastCrawlTime?.slice(0, 10) ?? "-"]);

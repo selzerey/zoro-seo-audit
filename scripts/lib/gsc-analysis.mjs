@@ -185,3 +185,25 @@ export function statusEvents(incidents, from, to, { pad = 3, drop = null } = {})
   }
   return out.sort((a, b) => a.begin.localeCompare(b.begin));
 }
+
+/**
+ * Whether `url` belongs to a Search Console property. URL Inspection only answers for URLs inside the property it is
+ * asked under: a URL-prefix property covers its exact scheme + host + path prefix, a domain property (`sc-domain:`)
+ * the domain and every subdomain. Asking under another property (an AMP or mobile host, the http variant, a sibling
+ * domain) fails, and a failed call must not be read as "not indexed".
+ */
+export function inProperty(url, site) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (!/^https?:$/.test(u.protocol)) return false;
+  const s = String(site ?? "");
+  if (s.startsWith("sc-domain:")) {
+    const d = s.slice("sc-domain:".length).toLowerCase();
+    return d !== "" && (u.hostname === d || u.hostname.endsWith(`.${d}`));
+  }
+  return s !== "" && u.href.startsWith(s.endsWith("/") ? s : `${s}/`);
+}

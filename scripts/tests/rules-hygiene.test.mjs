@@ -348,3 +348,21 @@ test("title/viewport/lang-missing: a noindex redirect stub is skipped; the same 
   ]);
   for (const id of ["title-missing", "viewport-missing", "lang-missing"]) assert.deepEqual(urls(ctx, id), [`${O}/go/b`], id);
 });
+
+test("sitewide-external-anchor: a followed keyword link to another site on every page; brand credits, social, own hosts, nofollow and one-off links pass", () => {
+  const foot = (extra = "") =>
+    `<footer><a href="https://other-shop.test/" rel="dofollow">ucuz ayakkabı</a> | <a href="https://other-shop.test/kampanya/">indirim kodu</a>
+     <a href="https://paid.test/" rel="sponsored">en iyi kredi</a><a href="https://nf.test/" rel="nofollow noopener">hızlı kredi</a>
+     <a href="https://ajansx.test/">Tasarım: Ajans X</a><a href="https://www.youtube.com/@kanal">Videolarımız</a>
+     <a href="https://amp.site-alt.test/">mobil sürüm</a><a href="https://m.site.test/">mobil site</a>${extra}</footer>`;
+  const head = `<link rel="amphtml" href="https://amp.site-alt.test/amp/">`;
+  const pages = Array.from({ length: 12 }, (_, i) =>
+    page(`${O}/p${i}/`, doc(`<main><p>yazı ${i}</p>${i === 0 ? '<a href="https://tek.test/">kaynak makale</a>' : ""}</main>${foot(i < 4 ? '<a href="https://az.test/">bazı sayfalarda</a>' : "")}`, head)),
+  );
+  const f = run(ctxOf(pages), "sitewide-external-anchor");
+  assert.deepEqual(f.map((x) => x.url).sort(), ["https://other-shop.test/", "https://other-shop.test/kampanya/"]);
+  assert.match(f[0].detail, /12 of 12 pages/);
+  assert.match(f.find((x) => x.url === "https://other-shop.test/").detail, /"ucuz ayakkabı".*rel="dofollow" is not a rel value/);
+  // Too few pages to call anything site-wide.
+  assert.deepEqual(run(ctxOf(pages.slice(0, 5)), "sitewide-external-anchor"), []);
+});
